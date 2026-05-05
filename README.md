@@ -6,7 +6,7 @@ In this project I built a conversational AI portfolio agent from scratch that mi
 
 ```
 User → Chat UI (HTML/CSS/JS)
-         → FastAPI backend (Azure Web App, Python 3.11)
+         → FastAPI backend (Azure Web App, Python 3.12)
               → Intent Router        (structured topic detection)
                    → GitHub REST API (live repo data)
                    → Gemini 2.5 Flash (open-ended LLM responses)
