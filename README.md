@@ -1,5 +1,9 @@
 # Portfolio AI Agent
 In this project I built a conversational AI portfolio agent from scratch that mirrors the core architecture of Microsoft Copilot Studio, combining an intent router (similar to Topics), live API integration via the GitHub REST API (comparable to Power Automate HTTP actions), and an LLM-powered generative fallback (equivalent to the Generative Answers node). The application is implemented using a FastAPI backend, served locally with Uvicorn, and enhanced with dynamic responses powered by Google Gemini for freeform queries. It was deployed as a cloud-hosted service on Microsoft Azure Web Apps, with a CI/CD pipeline configured through GitHub Actions, resulting in a fully automated, publicly accessible “Know Me Better” portfolio chatbot accessible via a shareable link.
+
+##Link to live website
+
+https://knowmebetter-chatbot-haf6e3c4cucjcpae.polandcentral-01.azurewebsites.net
 ---
 
 ## Architecture
