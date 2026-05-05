@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Roboto+Serif:ital,opsz,wght@0,8..144,300;0,8..144,400;0,8..144,500;1,8..144,300&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Reset & base */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      /* Palette */
+      --bg:          #EBE0CA;
+      --surface:     #faf7f4;
+      --surface2:    #eee6de;
+      --border:      #d6ccc4;
+      --border2:     #c8d8e8;
+
+      --blue:        #6b8db5;
+      --blue-deep:   #344052;
+      --blue-dim:    #8aaac8;
+      --blue-faint:  #d0dff0;
+      --blue-glow:   rgba(107,141,181,0.15);
+
+      --text:        #2a3d52;
+      --text-dim:    #7a93aa;
+      --text-faint:  #b0c4d4;
+
+      --accent:      #6b8db5;
+      --accent-hover:#5a7aa0;
+      --accent-deep: #344052;
+      --user-bg:     #344052;
+      --bot-bg:      #EBE0CA;
+
+      /* Font */
+      --sans:        'Raleway', sans-serif;
+      --serif-small: 'Roboto Serif', serif;
+
+      --radius:      14px;
+      --radius-sm:   8px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Noise texture */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.018;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Layout */
+    .shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 1rem;
+    }
+
+    .window {
+      width: 100%;
+      max-width: 700px;
+      height: 92vh;
+      max-height: 820px;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow:
+        0 0 0 1px rgba(107,141,181,0.12),
+        0 24px 60px rgba(61,95,130,0.10),
+        0 4px 16px rgba(107,141,181,0.08);
+      animation: fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /*Header */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      background: var(--accent-deep);
+      flex-shrink: 0;
+    }
+
+    .header-dot-group {
+      display: flex;
+      gap: 6px;
+      margin-right: 4px;
+    }
+
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #febc2e; }
+    .dot-g { background: #28c840; }
+
+    .header-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2a4a6a 0%, var(--blue) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      /* Raleway for avatar initials */
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 600;
+      color: white;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
+    }
+
+    .header-info { flex: 1; }
+
+    .header-name {
+      /* Raleway */
+      font-family: var(--sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #faf7f4;
+      letter-spacing: 0.1px;
+    }
+
+    .header-sub {
+      /* Roboto Serif */
+      font-family: var(--serif-small);
+      font-size: 10.5px;
+      font-weight: 300;
+      color: var(--blue-faint);
+      margin-top: 2px;
+      letter-spacing: 0.2px;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      /* Roboto Serif */
+      font-family: var(--serif-small);
+      font-size: 10px;
+      font-weight: 300;
+      color: var(--blue-faint);
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(208,223,240,0.25);
+      border-radius: 999px;
+      padding: 3px 9px;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 6px rgba(34,197,94,0.6);
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    /* Messages area */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
+
+    .messages::-webkit-scrollbar { width: 4px; }
+    .messages::-webkit-scrollbar-track { background: transparent; }
+    .messages::-webkit-scrollbar-thumb { background: var(--blue-faint); border-radius: 2px; }
+
+    /* Message rows */
+    .msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      animation: msgIn 0.3s cubic-bezier(0.16,1,0.3,1) both;
+    }
+
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-row.user { justify-content: flex-end; }
+    .msg-row.bot  { justify-content: flex-start; }
+
+    .msg-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2a4a6a 0%, var(--blue) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--sans);
+      font-size: 9px;
+      font-weight: 600;
+      color: white;
+      flex-shrink: 0;
+      margin-bottom: 2px;
+    }
+
+    .bubble {
+      max-width: 76%;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+     
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg-row.user .bubble {
+      background: var(--user-bg);
+      color: #faf7f4;
+      border-bottom-right-radius: 4px;
+    }
+    .header-avatar, .msg-avatar {
+  object-fit: cover;
+  object-position: center top; 
+}
+
+    .msg-row.bot .bubble {
+      background: var(--bot-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 1px 4px rgba(107,141,181,0.08);
+    }
+
+    /* Typing indicator */
+    .typing-bubble {
+      background: var(--bot-bg);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      box-shadow: 0 1px 4px rgba(107,141,181,0.08);
+    }
+
+    .typing-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--blue-dim);
+      animation: bounce 1.2s ease-in-out infinite;
+    }
+
+    .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.3s;  }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0);    opacity: 0.4; }
+      40%           { transform: translateY(-5px); opacity: 1;   }
+    }
+
+    /* Suggestion*/
+    .suggestions {
+      padding: 0 20px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .chip {
+      font-family: var(--serif-small);
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--blue-deep);
+      background: transparent;
+      border: 1px solid var(--blue-faint);
+      border-radius: 999px;
+      padding: 5px 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .chip:hover {
+      background: var(--accent-deep);
+      border-color: var(--accent-deep);
+      color: #faf7f4;
+    }
+
+    /*Input area text box */
+    .input-area {
+      padding: 12px 16px 16px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--accent-deep);
+      flex-shrink: 0;
+    }
+
+    .input-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 14px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input-wrap:focus-within {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--blue-glow);
+    }
+
+    .input-wrap input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 400;
+      padding: 11px 0;
+    }
+
+    .input-wrap input::placeholder {
+      color: var(--text-faint);
+      font-family: var(--sans);
+      font-weight: 300;
+    }
+
+    .send-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      background: var(--blue);
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .send-btn:hover:not(:disabled) { background: var(--accent-hover); }
+    .send-btn:active:not(:disabled) { transform: scale(0.93); }
+    .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .send-btn svg { width: 16px; height: 16px; fill: white; }
+
+    /*Links*/
+    .bubble a { color: var(--blue-deep); text-underline-offset: 2px; font-weight: 500; }
+    .bubble strong { font-weight: 600; color: var(--blue-deep); }
+    .msg-row.user .bubble strong { color: #faf7f4; }
+    .msg-row.user .bubble a { color: var(--blue-faint); }
+
+    /* Intent badge */
+    .intent-badge {
+      /* Roboto Serif — small metadata */
+      font-family: var(--serif-small);
+      font-size: 9.5px;
+      font-weight: 300;
+      font-style: italic;
+      color: var(--text-faint);
+      margin-top: 4px;
+      padding-left: 2px;
+      letter-spacing: 0.3px;
+    }
+
+    /* Responsive logic */
+    @media (max-width: 600px) {
+      .shell { padding: 0; }
+      .window { height: 100vh; max-height: none; border-radius: 0; border: none; }
+      .bubble { max-width: 88%; }
+      .header-dot-group { display: none; }
+    }
+  </style>
+</head>
+
+<body>
+<div class="shell">
+  <div class="window">
+
+    <!-- Header -->
+    <div class="header">
+      <div class="header-dot-group">
+        <div class="dot dot-r"></div>
+        <div class="dot dot-y"></div>
+        <div class="dot dot-g"></div>
+      </div>
+<img class="header-avatar" src="/static/avatar.jpeg" alt="Bianca" />      <div class="header-info">
+        <div class="header-name">Portfolio Chat Bot - Know Me Better</div>
+        <div class="header-sub">gemini-2.5-flash · azure web app · github api</div>
+      </div>
+      <div class="status-pill">
+        <div class="status-dot"></div>
+        online
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="messages" id="messages"></div>
+
+    <!-- Suggestion chips -->
+    <div class="suggestions" id="suggestions">
+      <button class="chip" onclick="send('Tell me about yourself')">about me</button>
+      <button class="chip" onclick="send('Show me your projects')">projects</button>
+      <button class="chip" onclick="send('What are your skills?')">skills</button>
+      <button class="chip" onclick="send('How can I contact you?')">contact</button>
+    </div>
+
+    <!-- Input -->
+    <div class="input-area">
+      <div class="input-wrap">
+        <input
+          id="input"
+          type="text"
+          placeholder="Ask me anything..."
+          autocomplete="off"
+          onkeydown="if(event.key==='Enter' && !event.shiftKey) send()"
+        />
+      </div>
+      <button class="send-btn" id="sendBtn" onclick="send()" title="Send">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+        </svg>
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const messagesEl  = document.getElementById('messages');
+  const inputEl     = document.getElementById('input');
+  const sendBtn     = document.getElementById('sendBtn');
+  const suggestEl   = document.getElementById('suggestions');
+  let   history     = [];
+  let   msgCount    = 0;
+
+  function renderText(raw) {
+    return raw
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  }
+
+  function addMessage(role, text, intent) {
+    const row = document.createElement('div');
+    row.className = `msg-row ${role}`;
+
+    if (role === 'bot') {
+     const avatar = document.createElement('img');
+avatar.className = 'msg-avatar';
+avatar.src = '/static/avatar.jpeg';
+avatar.alt = 'Bianca';
+      row.appendChild(avatar);
+    }
+
+    const col = document.createElement('div');
+    col.style.display = 'flex';
+    col.style.flexDirection = 'column';
+    col.style.alignItems = role === 'user' ? 'flex-end' : 'flex-start';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.innerHTML = renderText(text);
+    col.appendChild(bubble);
+
+    if (role === 'bot' && intent && intent !== 'FALLBACK') {
+      const badge = document.createElement('div');
+      badge.className = 'intent-badge';
+      badge.textContent = `intent: ${intent.toLowerCase()}`;
+      col.appendChild(badge);
+    }
+
+    row.appendChild(col);
+    messagesEl.appendChild(row);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return { row, bubble };
+  }
+
+  function addTyping() {
+    const row = document.createElement('div');
+    row.className = 'msg-row bot';
+    row.id = 'typing';
+
+    const avatar = document.createElement('div');
+    avatar.className = 'msg-avatar';
+    avatar.textContent = 'AI';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'typing-bubble';
+    bubble.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+
+    row.appendChild(avatar);
+    row.appendChild(bubble);
+    messagesEl.appendChild(row);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return row;
+  }
+
+  async function send(text) {
+    const message = (text || inputEl.value).trim();
+    if (!message || sendBtn.disabled) return;
+
+    inputEl.value = '';
+    sendBtn.disabled = true;
+    msgCount++;
+
+    if (msgCount >= 1) suggestEl.style.display = 'none';
+
+    addMessage('user', message);
+    history.push({ role: 'user', content: message });
+
+    const typingRow = addTyping();
+
+    try {
+      const res = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, history }),
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      typingRow.remove();
+      addMessage('bot', data.response, data.intent);
+      history.push({ role: 'assistant', content: data.response });
+
+    } catch (err) {
+      typingRow.remove();
+      addMessage('bot', 'Something went wrong connecting to the server. Please try again.');
+      console.error(err);
+    }
+
+    sendBtn.disabled = false;
+    inputEl.focus();
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    addMessage(
+      'bot',
+      "Hi there 👋 I'm a portfolio assistant. Ask me about projects, tech stack, or how to get in touch.",
+    );
+    inputEl.focus();
+  });
+</script>
+</body>
+</html>

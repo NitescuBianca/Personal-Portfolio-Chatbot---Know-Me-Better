@@ -1,0 +1,40 @@
+# ============================================================
+# .github/workflows/azure-deploy.yml
+#
+# Automatically deploys to Azure Web App on every push to main.
+# After setting up the Azure Web App (Step 3 in the guide),
+# download the Publish Profile from Azure Portal and add it
+# as a GitHub secret named AZURE_WEBAPP_PUBLISH_PROFILE.
+# ============================================================
+
+name: Deploy to Azure Web App
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:   # allows manual trigger from GitHub UI
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Deploy to Azure Web App
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: 'portfolio-agent-YOURNAME'    # <-- EDIT: your Azure Web App name
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: .
